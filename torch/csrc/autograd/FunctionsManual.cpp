@@ -87,7 +87,6 @@ void update_wrapped_number(Tensor& input, Tensor& output) {
   }
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 void copy_range(variable_list& out, IndexRange range, const Tensor& t) {
   TORCH_CHECK(range.second <= out.size());
   TORCH_CHECK(
@@ -95,7 +94,6 @@ void copy_range(variable_list& out, IndexRange range, const Tensor& t) {
   out[range.first] = t;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 void copy_range(variable_list& out, IndexRange range, at::ArrayRef<Tensor> t) {
   TORCH_CHECK(range.second <= out.size());
   TORCH_CHECK(
@@ -130,7 +128,6 @@ Tensor not_implemented(const char* name, const char* reason) {
   return not_implemented_base<Tensor>(name, reason);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<Tensor> not_implemented_list(const char* name, const char* reason) {
   return not_implemented_base<std::vector<Tensor>>(name, reason);
 }
@@ -626,7 +623,6 @@ Tensor _nested_from_padded_backward(
   return grad.to_padded_tensor(0, input.sizes());
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::tuple<Tensor, Tensor, Tensor> linear_double_backward(
     const variable_list& grads,
     const Tensor& self,
@@ -718,7 +714,6 @@ Tensor pow_backward(Tensor grad, const Tensor& self, const Scalar& exponent) {
     return pow_backward_self(
         grad, self, at::scalar_tensor(exponent, self.options()));
   }
-  // NOLINTNEXTLINE(bugprone-narrowing-conversions,cppcoreguidelines-narrowing-conversions)
   if (exponent.equal(0.0)) {
     return at::zeros_like(self, LEGACY_CONTIGUOUS_MEMORY_FORMAT);
   } else {
@@ -787,7 +782,6 @@ Tensor pow_backward_exponent(
   auto base_ = at::isComplexType(promoted_dtype)
       ? Scalar(base.toComplexDouble())
       : Scalar(base.toDouble());
-  // NOLINTNEXTLINE(bugprone-narrowing-conversions,cppcoreguidelines-narrowing-conversions)
   if (base.equal(0.0)) {
     auto cond = [](const auto& exp) {
       if (exp.is_complex()) {
@@ -848,15 +842,6 @@ Tensor masked_fill_backward(const Tensor& grad, const Tensor& mask) {
       : grad.masked_select(mask).sum();
 }
 
-Tensor masked_fill_inplace_if_safe(
-    Tensor tensor,
-    const Tensor& mask,
-    const Scalar& value) {
-  return areAnyTensorSubclassLike({tensor, mask})
-      ? tensor.masked_fill(mask, value)
-      : tensor.masked_fill_(mask, value);
-}
-
 template <typename T>
 Tensor mul_tensor_backward(
     const Tensor& grad,
@@ -869,7 +854,6 @@ template Tensor mul_tensor_backward(const Tensor&, const Tensor&, ScalarType);
 template Tensor mul_tensor_backward(const Tensor&, const Scalar&, ScalarType);
 
 template <typename T>
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor div_tensor_self_backward(
     const Tensor& grad,
     const T& other,
@@ -893,7 +877,6 @@ template Tensor div_tensor_self_backward(
     ScalarType,
     const std::optional<std::string_view>&);
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor div_tensor_other_backward(
     const Tensor& grad,
     const Tensor& self,
@@ -996,14 +979,14 @@ Tensor mean_backward(
     const Tensor& grad,
     c10::SymIntArrayRef shape,
     OptionalIntArrayRef opt_dim,
-    const c10::SymInt& numel,
+    c10::SymInt numel,
     bool keepdim) {
   bool is_all_reduce = !opt_dim.has_value() || opt_dim.value().empty();
-  auto n = is_all_reduce ? numel : _safe_size(shape, opt_dim.value());
+  auto n =
+      is_all_reduce ? std::move(numel) : _safe_size(shape, opt_dim.value());
   return sum_backward(grad, shape, opt_dim, keepdim) / std::move(n);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<c10::SymInt> reverse_list_symint(const c10::SymIntArrayRef list) {
   auto result = std::vector<c10::SymInt>();
   result.reserve(list.size());
@@ -1014,7 +997,6 @@ std::vector<c10::SymInt> reverse_list_symint(const c10::SymIntArrayRef list) {
   return result;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<int64_t> reverse_list(const IntArrayRef list) {
   auto result = std::vector<int64_t>();
   result.reserve(list.size());
@@ -1206,7 +1188,6 @@ Tensor logcumsumexp_jvp(
   // NB: for simplicity, we recompute some values that can be reused from
   // forward
   auto self_p_exp = [&self_p, dim]() {
-    // NOLINTNEXTLINE(bugprone-branch-clone)
     if (!at::is_complex(self_p)) {
       return (self_p - std::get<0>(at::max(self_p, dim, true)))
           .exp(); // Use the exp-normalize trick
@@ -1233,7 +1214,6 @@ Tensor logcumsumexp_jvp(
   }
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor unbind_backward(const variable_list& grads, int64_t dim) {
   c10::SymIntArrayRef sizes;
   at::TensorOptions o;
@@ -1252,7 +1232,6 @@ Tensor unbind_backward(const variable_list& grads, int64_t dim) {
   return at::stack(grads_tensors, dim);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor unbind_backward_nested(
     const variable_list& grads,
     const Tensor& nt_sizes,
@@ -1274,7 +1253,6 @@ Tensor unbind_backward_nested(
   return at::_nested_tensor_from_tensor_list(grads_tensors);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor unbind_backward_nested_jagged(
     const variable_list& grads,
     const Tensor& self,
@@ -1327,7 +1305,6 @@ Tensor unsqueeze_to(
   return unsqueeze_to(self, IntArrayRef{dim}, sym_sizes);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<Tensor> cat_tensors_backward(
     const Tensor& grad,
     const std::vector<std::vector<c10::SymInt>>& sizes,
@@ -1368,7 +1345,6 @@ std::vector<Tensor> cat_tensors_backward(
   return grad_inputs;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<Tensor> stack_tensors_backward(
     const Tensor& grad,
     int64_t dim,
@@ -1388,7 +1364,6 @@ std::vector<Tensor> stack_tensors_backward(
   return grad_inputs;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 std::vector<Tensor> block_diag_backward(
     const Tensor& grad,
     const std::vector<std::vector<int64_t>>& sizes,
@@ -1448,15 +1423,17 @@ Tensor clamp_backward(
     const Tensor& self,
     const std::optional<Scalar>& min,
     const std::optional<Scalar>& max) {
+  // clamp: gradients not defined on min and max, so we return the subgradient 1
+  // for these cases.
   if (max && min) {
     auto zero = at::scalar_tensor(0., grad.options());
-    return where((self > *min).logical_and_(self < *max), grad, zero);
+    return where((self >= *min).logical_and_(self <= *max), grad, zero);
   } else if (min) {
     auto zero = at::scalar_tensor(0., grad.options());
-    return where(self > *min, grad, zero);
+    return where(self >= *min, grad, zero);
   } else if (max) {
     auto zero = at::scalar_tensor(0., grad.options());
-    return where(self < *max, grad, zero);
+    return where(self <= *max, grad, zero);
   } else {
     return grad;
   }
@@ -1467,20 +1444,22 @@ Tensor clamp_backward(
     const Tensor& self,
     const Tensor& min,
     const Tensor& max) {
+  // clamp: gradients not defined on min and max, so we return the subgradient 1
+  // for these cases.
   if (max.defined() && min.defined()) {
-    const auto min_lt_max = min < max;
-    const auto tie =
-        ((self == min).logical_or(self == max)).logical_and(min_lt_max);
-    const auto inactive = (self < min).logical_or(self > max);
-    // The same strict losing-side mask handles ordered, equal, and reversed
-    // finite bounds.
-    return masked_fill_inplace_if_safe(where(tie, grad / 2, grad), inactive, 0);
+    auto zero = at::scalar_tensor(0., grad.options());
+    const auto self_ge_min = self >= min;
+    const auto self_le_max = self <= max;
+    const auto& pred = areAnyTensorSubclassLike({self, min, max})
+        ? self_ge_min.logical_and(self_le_max)
+        : self_ge_min.logical_and_(self_le_max);
+    return where(pred, grad, zero);
   } else if (min.defined()) {
-    return masked_fill_inplace_if_safe(
-        where(self == min, grad / 2, grad), self < min, 0);
+    auto zero = at::scalar_tensor(0., grad.options());
+    return where(self >= min, grad, zero);
   } else if (max.defined()) {
-    return masked_fill_inplace_if_safe(
-        where(self == max, grad / 2, grad), self > max, 0);
+    auto zero = at::scalar_tensor(0., grad.options());
+    return where(self <= max, grad, zero);
   } else {
     return grad;
   }
@@ -1498,35 +1477,28 @@ std::tuple<at::Tensor, at::Tensor> clamp_backward_min_max(
     return ret;
   }
 
+  auto zero = at::scalar_tensor(0., grad.options());
   if (max.defined() && min.defined()) {
-    const auto min_lt_max = min < max;
-    const auto min_eq_max = min == max;
     if (grad_input_mask[0]) {
-      const auto active = min_lt_max.logical_and(self <= min)
-                              .logical_or(min_eq_max.logical_and(self < min));
-      // min is active below its bound, splits ordinary ties, is inactive at
-      // equal bounds, and is inactive everywhere for reversed bounds.
-      std::get<0>(ret) = masked_fill_inplace_if_safe(
-          where(self == min, grad / 2, grad), active.logical_not(), 0);
+      const auto self_lt_min = self < min;
+      const auto min_lt_max = min < max;
+      const auto& pred = areAnyTensorSubclassLike({self, min, max})
+          ? self_lt_min.logical_and(min_lt_max)
+          : self_lt_min.logical_and_(min_lt_max);
+      std::get<0>(ret) = where(pred, grad, zero);
     }
     if (grad_input_mask[1]) {
+      const auto self_gt_max = self > max;
       const auto max_lt_min = max < min;
-      const auto active =
-          max_lt_min.logical_or(min_lt_max.logical_and(self >= max))
-              .logical_or(min_eq_max.logical_and(self > max));
-      // max receives the whole gradient for reversed bounds, splits only
-      // ordinary ties, and is inactive at equality when both bounds are equal.
-      std::get<1>(ret) = masked_fill_inplace_if_safe(
-          where((self == max).logical_and(min_lt_max), grad / 2, grad),
-          active.logical_not(),
-          0);
+      const auto& pred = areAnyTensorSubclassLike({self, min, max})
+          ? self_gt_max.logical_or(max_lt_min)
+          : self_gt_max.logical_or_(max_lt_min);
+      std::get<1>(ret) = where(pred, grad, zero);
     }
   } else if (min.defined() && grad_input_mask[0]) {
-    std::get<0>(ret) = masked_fill_inplace_if_safe(
-        where(self == min, grad / 2, grad), self > min, 0);
+    std::get<0>(ret) = where(self < min, grad, zero);
   } else if (max.defined() && grad_input_mask[1]) {
-    std::get<1>(ret) = masked_fill_inplace_if_safe(
-        where(self == max, grad / 2, grad), self < max, 0);
+    std::get<1>(ret) = where(self > max, grad, zero);
   }
   return ret;
 }
@@ -1539,37 +1511,14 @@ at::Tensor clamp_jvp(
     const Tensor& max_p,
     const Tensor& max_t) {
   if (min_p.defined() && max_p.defined()) {
-    // Build the common selection first, then adjust ordinary ties. This uses
-    // five full-tensor where passes instead of eagerly evaluating eight nested
-    // branches. These cannot use masked_fill_ because every selected value is
-    // a Tensor tangent, and where_out would break higher-order autograd. Equal
-    // bounds retain self_t at equality, while reversed bounds select max_t
-    // everywhere to match the forward operation.
-    auto result = where(self_p < min_p, min_t, self_t);
-    result = where(self_p > max_p, max_t, result);
-    const auto ordered_bounds = min_p < max_p;
-    result = where(
-        ordered_bounds.logical_and(self_p == min_p),
-        (self_t + min_t) / 2,
-        result);
-    result = where(
-        ordered_bounds.logical_and(self_p == max_p),
-        (self_t + max_t) / 2,
-        result);
-    return where(min_p > max_p, max_t, result);
+    return where(
+        min_p > max_p,
+        max_t,
+        where(self_p < min_p, min_t, where(self_p > max_p, max_t, self_t)));
   } else if (min_p.defined()) {
-    // Both non-tie branches select Tensor tangents, so scalar-only
-    // masked_fill_ cannot replace either where without losing
-    // differentiability.
-    return where(
-        self_p == min_p,
-        (self_t + min_t) / 2,
-        where(self_p > min_p, self_t, min_t));
+    return where(self_p > min_p, self_t, min_t);
   } else if (max_p.defined()) {
-    return where(
-        self_p == max_p,
-        (self_t + max_t) / 2,
-        where(self_p < max_p, self_t, max_t));
+    return where(self_p < max_p, self_t, max_t);
   } else {
     return self_t;
   }
@@ -1998,7 +1947,6 @@ Tensor renorm_jvp(
   auto dtype = self_p.scalar_type();
   auto acc_type = at::toAccumulateType(dtype, /*is_cuda=*/true);
   Tensor norm = [&self_p, &p, &reduce_dims, acc_type, dtype]() {
-    // NOLINTNEXTLINE(bugprone-branch-clone)
     if (acc_type != dtype) {
       return at::linalg_vector_norm(
           self_p,
@@ -2434,7 +2382,6 @@ Tensor pinv_backward(const Tensor& grad, const Tensor& pinvA, const Tensor& A) {
   }
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor chunk_backward_nested(
     const std::vector<torch::autograd::Variable>& grads,
     const Tensor& self,
@@ -2454,7 +2401,6 @@ Tensor chunk_backward_nested(
   return ret;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor split_with_sizes_backward(
     const std::vector<torch::autograd::Variable>& grads,
     c10::SymIntArrayRef split_sizes,
@@ -2481,7 +2427,6 @@ Tensor split_with_sizes_backward(
   return ret;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor _nested_split_with_sizes_backward(
     const std::vector<torch::autograd::Variable>& grads,
     c10::SymIntArrayRef split_sizes,
@@ -2517,7 +2462,6 @@ Tensor _nested_split_with_sizes_backward(
   return ret;
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor split_backward(
     const std::vector<torch::autograd::Variable>& grads,
     const c10::SymInt& split_size,
@@ -3459,7 +3403,7 @@ static bool _maybe_overlapping_memory(
 static c10::SymInt _min_storage_size(
     c10::SymIntArrayRef sizes,
     c10::SymIntArrayRef strides,
-    const c10::SymInt& storage_offset) {
+    c10::SymInt storage_offset) {
   c10::SymInt storage_size = storage_offset + 1;
   auto dim = sizes.size();
   for (const auto i : c10::irange(dim)) {
@@ -3722,12 +3666,17 @@ Tensor slice_backward_wrapper(
     int64_t dim,
     std::optional<c10::SymInt> start,
     std::optional<c10::SymInt> end,
-    const c10::SymInt& step) {
+    c10::SymInt step) {
   auto start_val = start.has_value() ? start.value() : 0;
   auto end_val = end.has_value() ? end.value() : INT64_MAX;
 
   return slice_backward_symint(
-      grad, input_sizes, dim, std::move(start_val), std::move(end_val), step);
+      grad,
+      input_sizes,
+      dim,
+      std::move(start_val),
+      std::move(end_val),
+      std::move(step));
 }
 
 std::tuple<Tensor, Tensor, Tensor> linalg_svd_jvp(
@@ -4014,7 +3963,6 @@ Tensor svd_backward(
       }();
 
       if (gU.defined()) {
-        // NOLINTNEXTLINE(bugprone-branch-clone)
         if (gVh.defined()) {
           return (UhgU * S.unsqueeze(-2) + S.unsqueeze(-1) * VhgV) / E;
         } else {
@@ -4190,7 +4138,6 @@ std::tuple<Tensor, Tensor> linalg_eig_jvp(
       return ret;
     }();
 
-    // NOLINTNEXTLINE(bugprone-branch-clone)
     if (is_hermitian) {
       return dX;
     } else {
@@ -5774,7 +5721,6 @@ Tensor embedding_dense_double_backward_symint(
   return gg_weight.view(size);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 Tensor index_backward(
     Tensor zeros_like_self,
     const torch::List<std::optional<Tensor>>& indices,
@@ -5810,7 +5756,6 @@ Tensor _miopen_ctc_loss_backward(
   return _cudnn_ctc_loss_backward(grad_out, loss, raw_grad, zero_infinity);
 }
 
-// NOLINTNEXTLINE(misc-use-internal-linkage)
 bool any_variable_defined(const variable_list& variables) {
   for (const auto& variable : variables) {
     if (variable.defined()) {
@@ -7437,7 +7382,6 @@ Tensor lu_factor_ex_jvp(
 
   auto m = dA.size(-2);
   auto n = dA.size(-1);
-  // NOLINTNEXTLINE(bugprone-branch-clone)
   if (m >= n) {
     dL.narrow(-2, 0, n).add_(dU);
     return dL;
@@ -7455,7 +7399,6 @@ Tensor logsumexp_jvp(
   // NB: for simplicity, we recompute some values that can be reused from
   // forward
   auto self_p_exp = [&self_p, &dim]() {
-    // NOLINTNEXTLINE(bugprone-branch-clone)
     if (self_p.sym_numel() > 0) {
       // Use only the real part for complex tensors
       return (self_p - at::amax(at::real(self_p), dim, true))
@@ -7518,7 +7461,7 @@ std::tuple<Tensor, Tensor> _cudnn_convolution_backward(
     at::SymIntArrayRef stride,
     at::SymIntArrayRef dilation,
     bool transposed,
-    const c10::SymInt& groups,
+    c10::SymInt groups,
     ::std::array<bool, 2> output_mask) {
   if (!grad_output.defined()) {
     return std::tuple<Tensor, Tensor>();
@@ -7536,7 +7479,7 @@ std::tuple<Tensor, Tensor> _cudnn_convolution_backward(
           dilation,
           transposed,
           output_padding,
-          groups,
+          std::move(groups),
           {output_mask[0], output_mask[1], false});
   return std::make_tuple(
       std::move(std::get<0>(grad_inputs)), std::move(std::get<1>(grad_inputs)));
@@ -7933,7 +7876,7 @@ Tensor values_backward(const Tensor& grad, const Tensor& self) {
           grad,
           self.sym_sizes(),
           self.options(),
-          /*is_coalesced=*/true); // NOLINT(bugprone-argument-comment)
+          /*is_coalesced=*/true);
     } else if (at::sparse_csr::is_sparse_compressed(self)) {
       auto [compressed_indices, plain_indices] =
           at::sparse_csr::getCompressedPlainIndices(self);
